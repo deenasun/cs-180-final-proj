@@ -12,7 +12,23 @@ jobs:
   sync:
     runs-on: ubuntu-latest
     steps:
-      - name: Sync fork
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh repo sync deenasun/cs-180-final-proj --source AdityaGhai18/cs-180-final-proj --branch main
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Merge upstream main
+        run: |
+          git remote add upstream https://github.com/AdityaGhai18/cs-180-final-proj.git
+          git fetch upstream main
+
+          if git merge-base --is-ancestor upstream/main HEAD; then
+            echo "Upstream is already synced."
+            exit 0
+          fi
+
+          timestamp="$(TZ=America/Los_Angeles date '+%Y-%m-%d %H:%M %Z')"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git merge --no-ff --no-edit -m "Sync upstream main ($timestamp)" upstream/main
+          git push origin HEAD:main
